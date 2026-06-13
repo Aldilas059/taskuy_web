@@ -35,6 +35,16 @@ class TaskController extends Controller
         return view('dashboard', compact('tasks', 'selectedDate', 'parsedDate', 'calendar'));
     }
 
+    public function allTasks()
+    {
+        // Ambil semua tugas milik user, urutkan dari deadline terdekat
+        $tasks = Task::where('user_id', Auth::id())
+                    ->orderBy('deadline', 'asc')
+                    ->get();
+        
+        return view('seluruh-tugas', compact('tasks'));
+    }
+    
     /**
      * Show the form for creating a new resource.
      */
@@ -101,15 +111,37 @@ class TaskController extends Controller
      */
     public function edit(Task $task)
     {
-        //
+        // Pastikan user hanya bisa mengedit tugasnya sendiri
+        if ($task->user_id !== Auth::id()) {
+            abort(403);
+        }
+        return view('edit', compact('task'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Task $task)
     {
-        //
+        if ($task->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        // Validasi input data baru
+        $request->validate([
+            'mata_kuliah' => 'required|string|max:255',
+            'jenis_tugas' => 'required|string|max:255',
+            'deskripsi'   => 'required|string',
+            'deadline'    => 'required|date',
+        ]);
+
+        // Proses update ke database
+        $task->update([
+            'mata_kuliah' => $request->mata_kuliah,
+            'jenis_tugas' => $request->jenis_tugas,
+            'deskripsi'   => $request->deskripsi,
+            'deadline'    => $request->deadline,
+        ]);
+
+        // Setelah sukses, lempar kembali ke halaman detail tugas tersebut
+        return redirect()->route('detail.tugas', $task->id);
     }
 
     /**
